@@ -22,7 +22,7 @@
       mqttClient.end(true);
     }
 
-    const { protocol, host, port, path, topicState, topicData } = state.config;
+    const { protocol, host, port, path, topicState, topicTelemetry } = state.config;
     const safeProtocol = (window.location.protocol === 'https:' && protocol !== 'wss') ? 'wss' : protocol;
     const url = `${safeProtocol}://${host}:${port}${path || ''}`;
     const options = {
@@ -46,7 +46,8 @@
     mqttClient.on('connect', () => {
       state.isBrokerConnected = true;
       updateConnectionUI();
-      mqttClient.subscribe([topicState, topicData], (err) => {
+      const topicsToSub = [...new Set([topicState, topicTelemetry].filter(Boolean))];
+      mqttClient.subscribe(topicsToSub, (err) => {
         if (err) console.error('Error en suscripción MQTT:', err);
       });
     });
@@ -60,24 +61,10 @@
         return;
       }
 
-      if (topic === state.config.topicData) {
+      if (topic === state.config.topicTelemetry) {
         try {
           const data = JSON.parse(payload);
-          const hasSensorFields = (
-            data.temp !== undefined ||
-            data.hum !== undefined ||
-            data.pres !== undefined ||
-            data.datetime !== undefined ||
-            data.direccion !== undefined ||
-            data.modo !== undefined ||
-            data.obstaculo !== undefined ||
-            data.linea !== undefined
-          );
-          const isPureCommandEcho = (data.goto !== undefined || data.is_gotoGPS !== undefined) && !hasSensorFields;
-
-          if (!isPureCommandEcho && telemetryCallback) {
-            telemetryCallback(data);
-          }
+          if (telemetryCallback) telemetryCallback(data);
         } catch (_) {
           // Ignorar mensajes que no son JSON válido
         }

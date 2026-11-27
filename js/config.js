@@ -12,6 +12,7 @@
     path: '',
     topicState: '/carrito/estado',
     topicData: '/carrito/datos',
+    topicTelemetry: 'carrit/web',
     maptilerKey: '9Z2Zi8slJcAEJMfgDVoT',
     mapStyle: 'streets-v2',
     coordOrder: 'lat-lng' // 'lat-lng' => x=Lat, y=Lng | 'lng-lat' => x=Lng, y=Lat
@@ -52,6 +53,7 @@
         merged.topicState = defaultConfig.topicState;
       }
       if (!merged.topicData) merged.topicData = defaultConfig.topicData;
+      if (!merged.topicTelemetry) merged.topicTelemetry = defaultConfig.topicTelemetry;
       return sanitizeBrokerConfig(merged);
     } catch (_) {
       return sanitizeBrokerConfig(defaultConfig);
@@ -68,6 +70,7 @@
     previousNonTurboPower: 128,
     isTurboActive: false,
     isGotoGPSActive: false,
+    hasSensorWeather: false,
     roverLngLat: null,
     roverHeading: 0,
     targetLngLat: null

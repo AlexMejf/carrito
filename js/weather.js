@@ -1,6 +1,6 @@
 // Módulo de Clima en tiempo real (Open-Meteo, sin API Key) para la ubicación del Rover
 (() => {
-  const { haversineMeters } = window.RoverApp.config;
+  const { state, haversineMeters } = window.RoverApp.config;
 
   const MIN_REFRESH_MS = 5 * 60 * 1000; // 5 minutos
   const MIN_MOVE_METERS = 500;          // 500 metros
@@ -29,14 +29,16 @@
     const elPres = document.getElementById('hud-pres');
     const elCond = document.getElementById('hud-weather-cond');
 
-    if (elTemp && current.temperature_2m !== undefined) {
-      elTemp.textContent = `${Math.round(current.temperature_2m)}°C`;
-    }
-    if (elHum && current.relative_humidity_2m !== undefined) {
-      elHum.textContent = `${Math.round(current.relative_humidity_2m)}%`;
-    }
-    if (elPres && current.surface_pressure !== undefined) {
-      elPres.textContent = `${Math.round(current.surface_pressure)} hPa`;
+    if (!state.hasSensorWeather) {
+      if (elTemp && current.temperature_2m !== undefined) {
+        elTemp.textContent = `${Math.round(current.temperature_2m)}°C`;
+      }
+      if (elHum && current.relative_humidity_2m !== undefined) {
+        elHum.textContent = `${Math.round(current.relative_humidity_2m)}%`;
+      }
+      if (elPres && current.surface_pressure !== undefined) {
+        elPres.textContent = `${Math.round(current.surface_pressure)} hPa`;
+      }
     }
     if (elCond && current.weather_code !== undefined) {
       const info = decodeWeatherCode(current.weather_code);

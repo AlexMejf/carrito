@@ -116,10 +116,25 @@
   }
 
   function applyTelemetryData(data, { onPositionUpdate, onHeadingUpdate } = {}) {
-    if (data.temp !== undefined) el['hud-temp'].textContent = `${data.temp}°C`;
-    if (data.hum !== undefined) el['hud-hum'].textContent = `${data.hum}%`;
-    if (data.pres !== undefined) el['hud-pres'].textContent = `${data.pres} hPa`;
-    if (data.datetime !== undefined) el['hud-datetime'].textContent = String(data.datetime);
+    let receivedEnvSensor = false;
+    if (data.temp !== undefined && data.temp !== null && data.temp !== '') {
+      el['hud-temp'].textContent = `${data.temp}°C`;
+      receivedEnvSensor = true;
+    }
+    if (data.hum !== undefined && data.hum !== null && data.hum !== '') {
+      el['hud-hum'].textContent = `${data.hum}%`;
+      receivedEnvSensor = true;
+    }
+    if (data.pres !== undefined && data.pres !== null && data.pres !== '') {
+      el['hud-pres'].textContent = `${data.pres} hPa`;
+      receivedEnvSensor = true;
+    }
+    if (receivedEnvSensor) {
+      state.hasSensorWeather = true;
+    }
+    if (data.datetime !== undefined && data.datetime !== null) {
+      el['hud-datetime'].textContent = String(data.datetime);
+    }
 
     if (data.velocidad !== undefined) {
       const v = clamp(Number(data.velocidad) || 0, 0, 255);
