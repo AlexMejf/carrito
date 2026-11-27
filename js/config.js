@@ -1,15 +1,17 @@
 // Configuración persistente, estado global y utilidades geográficas
 (() => {
-  const STORAGE_KEY = 'rover_mqtt_cfg';
+  const STORAGE_KEY = 'rover_mqtt_cfg_v2';
   const isHttpsPage = window.location.protocol === 'https:';
 
+  // El ESP32 usa test.mosquitto.org:1883 (TCP). En navegador se usa el mismo broker
+  // vía WebSockets (8081 WSS en HTTPS / 8080 WS en HTTP) compartiendo los mismos tópicos.
   const defaultConfig = {
     protocol: isHttpsPage ? 'wss' : 'ws',
-    host: 'broker.emqx.io',
-    port: isHttpsPage ? '8084' : '8083',
-    path: '/mqtt',
+    host: 'test.mosquitto.org',
+    port: isHttpsPage ? '8081' : '8080',
+    path: '',
     topicState: '/carrito/estado',
-    topicData: '/carrito/datos/',
+    topicData: '/carrito/datos',
     maptilerKey: '9Z2Zi8slJcAEJMfgDVoT',
     mapStyle: 'streets-v2',
     coordOrder: 'lat-lng' // 'lat-lng' => x=Lat, y=Lng | 'lng-lat' => x=Lng, y=Lat
