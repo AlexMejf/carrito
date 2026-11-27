@@ -111,18 +111,10 @@
             </div>
           </div>
 
-          <!-- Fila 2: Velocidad + Rumbo / Brújula -->
-          <div class="grid grid-cols-2 gap-1.5">
-            <div class="bg-slate-50/90 rounded-xl px-2.5 py-1.5 border border-slate-200/70 flex items-center justify-between">
-              <span class="text-[10px] font-bold uppercase text-slate-400">Vel</span>
-              <span class="text-xs sm:text-sm font-extrabold font-mono text-indigo-700"><span id="hud-velocidad">--</span><span class="text-[10px] font-normal text-slate-400">/255</span></span>
-            </div>
-            <div class="bg-slate-50/90 rounded-xl px-2.5 py-1.5 border border-slate-200/70 flex items-center justify-between gap-1">
-              <div id="hud-compass" class="w-4 h-4 text-indigo-600 transition-transform duration-300 shrink-0">
-                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L17 20L12 16.5L7 20L12 2Z"></path></svg>
-              </div>
-              <span id="hud-direccion" class="text-xs sm:text-sm font-extrabold font-mono text-slate-800">--°</span>
-            </div>
+          <!-- Fila 2: Velocidad -->
+          <div class="bg-slate-50/90 rounded-xl px-3 py-1.5 border border-slate-200/70 flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase text-slate-400">Velocidad</span>
+            <span class="text-xs sm:text-sm font-extrabold font-mono text-indigo-700"><span id="hud-velocidad">--</span><span class="text-[10px] font-normal text-slate-400"> / 255</span></span>
           </div>
 
           <!-- Fila 3: Sensores binarios (Obstáculo & Línea) -->

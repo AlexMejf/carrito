@@ -1,13 +1,13 @@
 // Actualización de los HUD flotantes de telemetría (Mapa 3D y Modo Control)
 (() => {
-  const { state, clamp, toBinaryFlag, degreesToCardinal, xyToLngLat } = window.RoverApp.config;
+  const { state, clamp, toBinaryFlag, xyToLngLat } = window.RoverApp.config;
   const el = {};
 
   function initTelemetryUI() {
     const ids = [
       'status-dot', 'status-text', 'ctrl-status-dot', 'ctrl-status-text',
-      'hud-temp', 'hud-hum', 'hud-pres', 'hud-velocidad', 'hud-direccion',
-      'hud-compass', 'hud-datetime', 'hud-modo', 'hud-rover-coords',
+      'hud-temp', 'hud-hum', 'hud-pres', 'hud-velocidad',
+      'hud-datetime', 'hud-modo', 'hud-rover-coords',
       'hud-pill-obstaculo', 'hud-dot-obstaculo', 'hud-val-obstaculo',
       'hud-pill-linea', 'hud-dot-linea', 'hud-val-linea',
       'hud-tx-preview', 'hud-telemetry-body', 'btn-toggle-hud', 'icon-toggle-hud',
@@ -115,7 +115,7 @@
     }
   }
 
-  function applyTelemetryData(data, { onPositionUpdate, onHeadingUpdate } = {}) {
+  function applyTelemetryData(data, { onPositionUpdate } = {}) {
     let receivedEnvSensor = false;
     if (data.temp !== undefined && data.temp !== null && data.temp !== '') {
       el['hud-temp'].textContent = `${data.temp}°C`;
@@ -141,17 +141,6 @@
       el['hud-velocidad'].textContent = `${Math.round(v)}`;
     }
 
-    if (data.direccion !== undefined) {
-      const deg = Number(data.direccion);
-      if (Number.isFinite(deg)) {
-        state.roverHeading = ((deg % 360) + 360) % 360;
-        const rounded = Math.round(state.roverHeading);
-        el['hud-direccion'].textContent = `${rounded}° ${degreesToCardinal(rounded)}`;
-        el['hud-compass'].style.transform = `rotate(${state.roverHeading}deg)`;
-        if (onHeadingUpdate) onHeadingUpdate(state.roverHeading);
-      }
-    }
-
     if (data.modo !== undefined) updateModeUI(data.modo);
     if (data.obstaculo !== undefined) updateObstacleUI(toBinaryFlag(data.obstaculo));
     if (data.linea !== undefined) updateLineUI(toBinaryFlag(data.linea));
@@ -164,7 +153,7 @@
       if (data.x !== undefined && data.y !== undefined) {
         const lngLat = xyToLngLat(data.x, data.y);
         if (lngLat && onPositionUpdate) {
-          onPositionUpdate(lngLat, state.roverHeading);
+          onPositionUpdate(lngLat);
         }
       }
     }

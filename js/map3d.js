@@ -6,7 +6,6 @@
 
   let map = null;
   let roverMarker = null;
-  let roverMarkerArrowEl = null;
   let roverTrail = [];
   let is3DEnabled = true;
   let isFollowRover = true;
@@ -136,12 +135,9 @@
     wrap.innerHTML = `
       <div class="rover-marker-pulse"></div>
       <div class="rover-marker-arrow">
-        <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
-          <path d="M12 2L19 21L12 16.5L5 21L12 2Z"></path>
-        </svg>
+        <span class="w-3 h-3 rounded-full bg-white block"></span>
       </div>
     `;
-    roverMarkerArrowEl = wrap.querySelector('.rover-marker-arrow');
     return wrap;
   }
 
@@ -155,13 +151,7 @@
     }
   }
 
-  function updateRoverHeading(deg) {
-    if (roverMarkerArrowEl) {
-      roverMarkerArrowEl.style.transform = `rotate(${deg || 0}deg)`;
-    }
-  }
-
-  function updateRoverPosition(lngLat, headingDeg) {
+  function updateRoverPosition(lngLat) {
     state.roverLngLat = lngLat;
     if (!map) return;
 
@@ -178,8 +168,6 @@
     } else {
       roverMarker.setLngLat(lngLat);
     }
-
-    updateRoverHeading(headingDeg);
 
     if (map.getSource('rover-trail')) {
       map.getSource('rover-trail').setData(buildLineGeoJSON(roverTrail));
@@ -318,7 +306,6 @@
     getMap,
     refreshGuidanceLine,
     updateRoverPosition,
-    updateRoverHeading,
     updateMapProviderUI,
     reloadMapStyle,
     resizeMap

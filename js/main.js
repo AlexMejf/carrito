@@ -11,7 +11,6 @@
     getMap,
     refreshGuidanceLine,
     updateRoverPosition,
-    updateRoverHeading,
     updateMapProviderUI,
     reloadMapStyle,
     resizeMap
@@ -109,8 +108,7 @@
 
   configureMQTTHandlers({
     onTelemetry: (data) => applyTelemetryData(data, {
-      onPositionUpdate: updateRoverPosition,
-      onHeadingUpdate: updateRoverHeading
+      onPositionUpdate: updateRoverPosition
     }),
     onResetGotoVisual: () => setGotoVisualState(false)
   });

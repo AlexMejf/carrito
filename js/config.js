@@ -72,7 +72,6 @@
     isGotoGPSActive: false,
     hasSensorWeather: false,
     roverLngLat: null,
-    roverHeading: 0,
     targetLngLat: null
   };
 
@@ -96,12 +95,6 @@
       return (clean === '1' || clean === 'true' || clean === 'si' || clean === 'yes') ? 1 : 0;
     }
     return 0;
-  }
-
-  function degreesToCardinal(deg) {
-    const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'];
-    const normalized = ((Number(deg) % 360) + 360) % 360;
-    return dirs[Math.round(normalized / 45) % 8];
   }
 
   function xyToLngLat(x, y) {
@@ -163,7 +156,6 @@
     saveConfig,
     clamp,
     toBinaryFlag,
-    degreesToCardinal,
     xyToLngLat,
     lngLatToXY,
     haversineMeters,
