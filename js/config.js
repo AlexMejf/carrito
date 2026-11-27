@@ -1,11 +1,12 @@
 // Configuración persistente, estado global y utilidades geográficas
 (() => {
   const STORAGE_KEY = 'rover_mqtt_cfg';
+  const isHttpsPage = window.location.protocol === 'https:';
 
   const defaultConfig = {
-    protocol: 'ws',
+    protocol: isHttpsPage ? 'wss' : 'ws',
     host: 'broker.emqx.io',
-    port: '8083',
+    port: isHttpsPage ? '8084' : '8083',
     path: '/mqtt',
     topicState: '/carrito/estado',
     topicData: '/carrito/datos/',
@@ -13,6 +14,32 @@
     mapStyle: 'streets-v2',
     coordOrder: 'lat-lng' // 'lat-lng' => x=Lat, y=Lng | 'lng-lat' => x=Lng, y=Lat
   };
+
+  function sanitizeBrokerConfig(cfg) {
+    const out = { ...cfg };
+    const host = (out.host || '').trim().toLowerCase();
+
+    // En páginas HTTPS el navegador bloquea ws:// (Mixed Content)
+    if (isHttpsPage && out.protocol !== 'wss') {
+      out.protocol = 'wss';
+    }
+
+    // Corrección automática de puertos TCP/WS conocidos hacia WSS en HTTPS
+    if (out.protocol === 'wss') {
+      if (host === 'broker.emqx.io' && (out.port === '8083' || out.port === '1883')) {
+        out.port = '8084';
+        if (!out.path) out.path = '/mqtt';
+      } else if (host === 'test.mosquitto.org' && (out.port === '1883' || out.port === '8080')) {
+        out.port = '8081';
+        if (out.path === '/mqtt') out.path = '';
+      }
+    } else if (host === 'test.mosquitto.org' && out.port === '1883') {
+      out.port = '8080';
+      if (out.path === '/mqtt') out.path = '';
+    }
+
+    return out;
+  }
 
   function loadConfig() {
     try {
@@ -23,9 +50,9 @@
         merged.topicState = defaultConfig.topicState;
       }
       if (!merged.topicData) merged.topicData = defaultConfig.topicData;
-      return merged;
+      return sanitizeBrokerConfig(merged);
     } catch (_) {
-      return { ...defaultConfig };
+      return sanitizeBrokerConfig(defaultConfig);
     }
   }
 
@@ -45,7 +72,7 @@
   };
 
   function saveConfig(partial) {
-    state.config = { ...state.config, ...partial };
+    state.config = sanitizeBrokerConfig({ ...state.config, ...partial });
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.config));
     } catch (_) {}

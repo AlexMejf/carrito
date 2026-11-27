@@ -23,7 +23,8 @@
     }
 
     const { protocol, host, port, path, topicState, topicData } = state.config;
-    const url = `${protocol}://${host}:${port}${path}`;
+    const safeProtocol = (window.location.protocol === 'https:' && protocol !== 'wss') ? 'wss' : protocol;
+    const url = `${safeProtocol}://${host}:${port}${path || ''}`;
     const options = {
       clientId: 'pwa_rover_' + Math.random().toString(16).substring(2, 10),
       clean: true,
@@ -32,7 +33,15 @@
     };
 
     updateConnectionUI('Conectando...');
-    mqttClient = mqtt.connect(url, options);
+    try {
+      mqttClient = mqtt.connect(url, options);
+    } catch (err) {
+      console.error('Error iniciando conexión MQTT:', err);
+      state.isBrokerConnected = false;
+      state.isCarOnline = false;
+      updateConnectionUI('Error WSS/MQTT');
+      return;
+    }
 
     mqttClient.on('connect', () => {
       state.isBrokerConnected = true;
