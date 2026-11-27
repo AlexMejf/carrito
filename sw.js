@@ -1,56 +1,57 @@
-const CACHE_NAME = 'rover-pwa-v2';
+const CACHE_NAME = 'rover-pwa-v4';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './app.js',
   './manifest.json',
+  './styles/main.css',
+  './js/main.js',
+  './js/config.js',
+  './js/mqtt.js',
+  './js/telemetry.js',
+  './js/power.js',
+  './js/controls.js',
+  './js/gotoGps.js',
+  './js/map3d.js',
   'https://cdn.tailwindcss.com',
-  'https://unpkg.com/mqtt/dist/mqtt.min.js'
+  'https://unpkg.com/mqtt/dist/mqtt.min.js',
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
+  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'
 ];
 
-// Instalación: Guarda HTML, JS, Manifest y CDNs en caché
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(ASSETS_TO_CACHE);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE))
   );
   self.skipWaiting();
 });
 
-// Activación: Limpia cachés viejos
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
-            return caches.delete(cache);
-          }
-        })
-      );
-    })
+    caches.keys().then((cacheNames) => Promise.all(
+      cacheNames.map((cache) => (cache !== CACHE_NAME ? caches.delete(cache) : null))
+    ))
   );
   self.clients.claim();
 });
 
-// Fetch: Estrategia Cache-First para cargar sin conexión
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || event.request.url.startsWith('ws')) {
+  const url = event.request.url;
+  if (
+    event.request.method !== 'GET' ||
+    url.startsWith('ws') ||
+    url.includes('api.maptiler.com') ||
+    url.includes('tiles.openfreemap.org')
+  ) {
     return;
   }
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
+      if (cachedResponse) return cachedResponse;
       return fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque') {
           const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          });
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
         }
         return networkResponse;
       });

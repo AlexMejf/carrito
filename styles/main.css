@@ -1,0 +1,253 @@
+:root {
+  --aura-primary: #10b981;
+  --aura-secondary: #34d399;
+  --aura-rgb: 16, 185, 129;
+  --aura-intensity: 0.35;
+  --aura-spread: 24px;
+  --power-pct: 50%;
+}
+
+/* Bloqueo de selección y gestos del navegador en el mando */
+.no-select {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: none;
+}
+
+body {
+  overscroll-behavior-y: contain;
+}
+
+/* Paneles flotantes HUD sobre el mapa 3D */
+.map-hud-panel {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.map-hud-dark {
+  background: rgba(15, 23, 42, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* Range Bar de Potencia con Fondo Degradado */
+#power-slider {
+  touch-action: pan-x;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  border-radius: 9999px;
+  outline: none;
+  cursor: pointer;
+  background: linear-gradient(
+    90deg,
+    #0ea5e9 0%,
+    #06b6d4 20%,
+    #10b981 42%,
+    #eab308 66%,
+    #f97316 83%,
+    #ef4444 93%,
+    #d946ef 100%
+  );
+  box-shadow:
+    inset 0 2px 4px rgba(15, 23, 42, 0.25),
+    0 0 var(--aura-spread) rgba(var(--aura-rgb), var(--aura-intensity));
+  transition: box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+#power-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 4px solid var(--aura-primary);
+  box-shadow:
+    0 2px 8px rgba(15, 23, 42, 0.3),
+    0 0 18px rgba(var(--aura-rgb), 0.85);
+  cursor: grab;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#power-slider:active::-webkit-slider-thumb {
+  cursor: grabbing;
+  transform: scale(1.18);
+}
+
+#power-slider::-moz-range-thumb {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 4px solid var(--aura-primary);
+  box-shadow:
+    0 2px 8px rgba(15, 23, 42, 0.3),
+    0 0 18px rgba(var(--aura-rgb), 0.85);
+  cursor: grab;
+  transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#power-slider::-moz-range-track {
+  height: 18px;
+  border-radius: 9999px;
+  background: transparent;
+}
+
+/* Aura dinámica del viewport de control */
+#control-aura-overlay {
+  pointer-events: none;
+  transition: box-shadow 0.3s ease, opacity 0.3s ease;
+  box-shadow: inset 0 0 calc(var(--aura-spread) * 2.8) rgba(var(--aura-rgb), calc(var(--aura-intensity) * 0.7));
+}
+
+#power-console {
+  border-color: rgba(var(--aura-rgb), calc(0.25 + var(--aura-intensity) * 0.65));
+  box-shadow:
+    0 8px 28px -6px rgba(var(--aura-rgb), calc(var(--aura-intensity) * 0.55)),
+    0 0 var(--aura-spread) rgba(var(--aura-rgb), calc(var(--aura-intensity) * 0.35));
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
+}
+
+/* Animaciones de Aura (Turbo & Sport) */
+@keyframes turboPulseFrame {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 65px rgba(239, 68, 68, 0.52),
+      inset 0 0 130px rgba(217, 70, 239, 0.28);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 95px rgba(249, 115, 22, 0.68),
+      inset 0 0 170px rgba(239, 68, 68, 0.42);
+  }
+}
+
+@keyframes turboConsoleGlow {
+  0%, 100% {
+    box-shadow:
+      0 0 24px rgba(239, 68, 68, 0.55),
+      0 0 56px rgba(249, 115, 22, 0.35),
+      inset 0 0 16px rgba(239, 68, 68, 0.14);
+  }
+  50% {
+    box-shadow:
+      0 0 38px rgba(249, 115, 22, 0.8),
+      0 0 80px rgba(217, 70, 239, 0.45),
+      inset 0 0 24px rgba(249, 115, 22, 0.24);
+  }
+}
+
+@keyframes sportPulse {
+  0%, 100% {
+    box-shadow:
+      0 8px 24px -4px rgba(245, 158, 11, 0.35),
+      0 0 22px rgba(249, 115, 22, 0.22);
+  }
+  50% {
+    box-shadow:
+      0 8px 30px -2px rgba(249, 115, 22, 0.5),
+      0 0 34px rgba(245, 158, 11, 0.36);
+  }
+}
+
+@keyframes turboFlame {
+  0%, 100% { transform: scale(1) rotate(-3deg); }
+  50% { transform: scale(1.14) rotate(3deg); }
+}
+
+.aura-turbo-frame {
+  animation: turboPulseFrame 1.15s ease-in-out infinite !important;
+}
+
+.aura-turbo-console {
+  animation: turboConsoleGlow 1.15s ease-in-out infinite !important;
+  border-color: #ef4444 !important;
+}
+
+.aura-sport-console {
+  animation: sportPulse 1.8s ease-in-out infinite;
+}
+
+.turbo-icon-active {
+  animation: turboFlame 0.65s ease-in-out infinite;
+}
+
+.turbo-slider-glow {
+  filter: saturate(1.25) brightness(1.06);
+}
+
+.ctrl-btn-aura {
+  box-shadow: 0 4px 16px -4px rgba(var(--aura-rgb), calc(var(--aura-intensity) * 0.45));
+}
+
+/* Marcadores personalizados en el Mapa 3D */
+.rover-marker-wrap {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+.rover-marker-pulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: rgba(79, 70, 229, 0.3);
+  animation: roverPing 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+
+.rover-marker-arrow {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  background: #4f46e5;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 14px rgba(79, 70, 229, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.35s ease;
+}
+
+@keyframes roverPing {
+  75%, 100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.target-marker-pin {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px 9999px 9999px 0;
+  background: #e11d48;
+  border: 3px solid #ffffff;
+  transform: rotate(-45deg);
+  box-shadow: 0 4px 16px rgba(225, 29, 72, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.target-marker-pin::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #ffffff;
+}
+
+/* Controles MapLibre */
+.maplibregl-ctrl-group {
+  border-radius: 0.75rem !important;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14) !important;
+}

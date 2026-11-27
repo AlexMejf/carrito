@@ -3,57 +3,60 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="theme-color" content="#f8fafc">
-  <title>IoT Rover Control</title>
-  <link rel="manifest" href="manifest.json">
-  
+  <meta name="theme-color" content="#ffffff">
+  <title>RoverTelemetry 3D · Control & GPS</title>
+  <script>
+    if (location.protocol === 'http:' || location.protocol === 'https:') {
+      const link = document.createElement('link');
+      link.rel = 'manifest';
+      link.href = 'manifest.json';
+      document.head.appendChild(link);
+    }
+  </script>
+
   <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
+
   <!-- MQTT.js via CDN -->
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 
-  <style>
-    /* Bloqueo de selección y gestos del navegador en el mando */
-    .no-select {
-      -webkit-touch-callout: none;
-      -webkit-user-select: none;
-      user-select: none;
-      touch-action: none;
-    }
-    body {
-      overscroll-behavior-y: contain;
-    }
-  </style>
-</head>
-<body class="bg-slate-50 text-slate-900 font-sans antialiased selection:bg-indigo-600 selection:text-white min-h-screen flex flex-col">
+  <!-- MapLibre GL JS via CDN -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
-  <!-- NAVBAR SUPERIOR FIJO (Sólido, sin blur) -->
-  <header class="fixed top-0 left-0 right-0 h-16 bg-white border-b border-slate-200 px-4 lg:px-8 flex items-center justify-between z-30">
-    <!-- Logo / Título -->
-    <div class="flex items-center gap-3">
-      <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold tracking-wider">
+  <!-- Estilos propios modularizados -->
+  <link rel="stylesheet" href="styles/main.css">
+</head>
+<body class="bg-slate-900 text-slate-900 font-sans antialiased selection:bg-indigo-600 selection:text-white h-screen w-screen overflow-hidden flex flex-col">
+
+  <!-- NAVBAR SUPERIOR COMPACTO -->
+  <header class="h-14 shrink-0 bg-white border-b border-slate-200 px-3 sm:px-6 flex items-center justify-between z-30 shadow-sm">
+    <div class="flex items-center gap-2.5">
+      <div class="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-sm tracking-wider shadow-sm">
         RC
       </div>
-      <h1 class="font-bold text-lg tracking-tight text-slate-900 hidden sm:block">RoverTelemetry</h1>
+      <div class="leading-tight">
+        <h1 class="font-bold text-sm sm:text-base text-slate-900">RoverTelemetry</h1>
+        <p class="text-[10px] text-slate-400 font-medium hidden sm:block">TinyGPS++ · MapLibre 3D · MapTiler</p>
+      </div>
     </div>
 
-    <!-- Indicador de Estado (Broker + Gateway) -->
-    <div class="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+    <!-- Estado de conexión Broker + Rover -->
+    <div class="flex items-center gap-2 bg-slate-100 px-3 py-1 rounded-full border border-slate-200">
       <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
-      <span id="status-text" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Desconectado</span>
+      <span id="status-text" class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Desconectado</span>
     </div>
 
-    <!-- Botones de Acción -->
+    <!-- Acciones Principales -->
     <div class="flex items-center gap-2">
-      <button id="btn-config" aria-label="Configurar MQTT" class="p-2.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors">
+      <button id="btn-config" aria-label="Configurar MQTT y MapTiler" title="Configuración MQTT y MapTiler" class="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
         </svg>
       </button>
 
-      <button id="btn-enter-control" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-sm px-4 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
+      <button id="btn-enter-control" class="bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl shadow-sm transition-all flex items-center gap-1.5">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
@@ -63,177 +66,317 @@
     </div>
   </header>
 
-  <!-- VISTA 1: DASHBOARD PRINCIPAL (Jerarquía Plana - 1 solo nivel de celdas) -->
-  <main id="view-dashboard" class="flex-1 pt-24 pb-12 px-4 lg:px-8 max-w-7xl w-full mx-auto">
-    <div class="mb-6">
-      <h2 class="text-xl font-bold text-slate-900">Telemetría en Tiempo Real</h2>
-      <p class="text-sm text-slate-500">Lectura directa de los sensores del vehículo</p>
+  <!-- VISTA 1: PANTALLA PRINCIPAL CENTRADA 100% EN EL MAPA 3D (SIN CARDS INFERIORES) -->
+  <main id="view-dashboard" class="relative flex-1 w-full overflow-hidden">
+
+    <!-- Lienzo Mapa 3D a Pantalla Completa -->
+    <div id="map-3d" class="absolute inset-0 w-full h-full"></div>
+
+    <!-- HUD SUPERIOR IZQUIERDO: Telemetría Flotante Compacta y Colapsable -->
+    <aside class="absolute top-3 left-3 z-20 w-[calc(100%-5.5rem)] max-w-xs sm:max-w-sm pointer-events-auto">
+      <div class="map-hud-panel border border-white/70 rounded-2xl shadow-lg overflow-hidden">
+        <!-- Cabecera compacta: Modo + Hora GPS + Botón colapsar -->
+        <div class="px-3 py-2 flex items-center justify-between gap-2 border-b border-slate-200/70">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="hud-modo" class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">--</span>
+            <span id="hud-datetime" class="text-[11px] font-mono font-semibold text-slate-500 truncate">--</span>
+          </div>
+          <button id="btn-toggle-hud" type="button" title="Mostrar u ocultar telemetría" class="p-1 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100/80 transition-colors">
+            <svg id="icon-toggle-hud" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Cuerpo de Telemetría en vivo (Sin tarjetas separadas) -->
+        <div id="hud-telemetry-body" class="p-3 space-y-2.5">
+          <!-- Fila 1: Ambiente (Temp, Hum, Pres) -->
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="bg-slate-50/90 rounded-xl px-2 py-1.5 border border-slate-200/70">
+              <span class="block text-[9px] font-bold uppercase text-slate-400">Temp</span>
+              <span id="hud-temp" class="text-xs sm:text-sm font-extrabold text-slate-800">--°C</span>
+            </div>
+            <div class="bg-slate-50/90 rounded-xl px-2 py-1.5 border border-slate-200/70">
+              <span class="block text-[9px] font-bold uppercase text-slate-400">Humedad</span>
+              <span id="hud-hum" class="text-xs sm:text-sm font-extrabold text-slate-800">--%</span>
+            </div>
+            <div class="bg-slate-50/90 rounded-xl px-2 py-1.5 border border-slate-200/70">
+              <span class="block text-[9px] font-bold uppercase text-slate-400">Presión</span>
+              <span id="hud-pres" class="text-xs sm:text-sm font-extrabold text-slate-800">-- hPa</span>
+            </div>
+          </div>
+
+          <!-- Fila 2: Velocidad + Rumbo / Brújula -->
+          <div class="grid grid-cols-2 gap-1.5">
+            <div class="bg-slate-50/90 rounded-xl px-2.5 py-1.5 border border-slate-200/70 flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase text-slate-400">Vel</span>
+              <span class="text-xs sm:text-sm font-extrabold font-mono text-indigo-700"><span id="hud-velocidad">--</span><span class="text-[10px] font-normal text-slate-400">/255</span></span>
+            </div>
+            <div class="bg-slate-50/90 rounded-xl px-2.5 py-1.5 border border-slate-200/70 flex items-center justify-between gap-1">
+              <div id="hud-compass" class="w-4 h-4 text-indigo-600 transition-transform duration-300 shrink-0">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L17 20L12 16.5L7 20L12 2Z"></path></svg>
+              </div>
+              <span id="hud-direccion" class="text-xs sm:text-sm font-extrabold font-mono text-slate-800">--°</span>
+            </div>
+          </div>
+
+          <!-- Fila 3: Sensores binarios (Obstáculo & Línea) -->
+          <div class="flex items-center gap-1.5">
+            <div id="hud-pill-obstaculo" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span id="hud-dot-obstaculo" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              <span>OBS: <strong id="hud-val-obstaculo">OK (0)</strong></span>
+            </div>
+            <div id="hud-pill-linea" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
+              <span id="hud-dot-linea" class="w-2 h-2 rounded-full bg-slate-400"></span>
+              <span>LÍN: <strong id="hud-val-linea">NO (0)</strong></span>
+            </div>
+          </div>
+
+          <!-- Línea TX ultra compacta -->
+          <div class="flex items-center gap-1.5 pt-0.5 text-[10px] font-mono text-slate-400">
+            <span class="font-bold text-slate-500 shrink-0">TX:</span>
+            <span id="hud-tx-preview" class="truncate">{"velocidad":128,"goto":"stop","is_gotoGPS":0}</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- HUD SUPERIOR DERECHO: Controles Flotantes del Mapa 3D -->
+    <div class="absolute top-3 right-3 z-20 flex flex-col items-end gap-2">
+      <div class="map-hud-panel border border-white/70 rounded-2xl p-1.5 shadow-lg flex flex-col gap-1.5">
+        <select id="map-style-select" aria-label="Estilo MapTiler" title="Estilo de Mapa MapTiler" class="bg-white/95 border border-slate-200 rounded-xl px-2 py-1.5 text-[11px] font-bold text-slate-700 focus:outline-none focus:border-indigo-600">
+          <option value="streets-v2">Calles</option>
+          <option value="hybrid">Satélite</option>
+          <option value="outdoor-v2">Relieve</option>
+          <option value="streets-v2-dark">Oscuro</option>
+        </select>
+
+        <div class="grid grid-cols-2 gap-1">
+          <button id="btn-map-3d" type="button" title="Alternar vista 3D / 2D" class="px-2 py-1.5 rounded-xl text-[11px] font-extrabold bg-indigo-600 text-white shadow-sm transition-colors">
+            3D
+          </button>
+          <button id="btn-map-follow" type="button" title="Seguir automáticamente al Rover" class="px-2 py-1.5 rounded-xl text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm transition-colors flex items-center justify-center">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0013 3.06V1h-2v2.06A8.994 8.994 0 003.06 11H1v2h2.06A8.994 8.994 0 0011 20.94V23h2v-2.06A8.994 8.994 0 0020.94 13H23v-2h-2.06z"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1">
+          <button id="btn-map-my-loc" type="button" title="Ir a mi ubicación actual" class="px-2 py-1.5 rounded-xl text-[11px] font-bold bg-white/95 text-slate-700 hover:bg-slate-100 border border-slate-200 transition-colors flex items-center justify-center">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+          </button>
+          <button id="btn-map-clear-trail" type="button" title="Limpiar ruta del Rover" class="px-2 py-1.5 rounded-xl text-[11px] font-bold bg-white/95 text-slate-600 hover:bg-slate-100 border border-slate-200 transition-colors flex items-center justify-center">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Botón rápido MapTiler API Key (solo visible si no está configurada) -->
+      <button id="btn-open-maptiler-cfg" type="button" class="map-hud-panel border border-amber-300 text-amber-800 hover:bg-amber-50 rounded-xl px-2.5 py-1.5 shadow-md text-[11px] font-bold flex items-center gap-1.5 transition-colors">
+        <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+        <span>MapTiler Key</span>
+      </button>
     </div>
 
-    <!-- CSS Grid Plano (Cero Card-in-Card) -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-      
-      <!-- Celda 1: Batería -->
-      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col justify-between">
-        <div class="flex items-center justify-between text-slate-500 mb-4">
-          <span class="text-sm font-semibold uppercase tracking-wider">Batería</span>
-          <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
-          </svg>
+    <!-- DOCK INFERIOR FLOTANTE: Navegación GotoGPS Intuitiva -->
+    <div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 w-[calc(100%-1.5rem)] max-w-xl pointer-events-auto">
+
+      <!-- Estado 1 (Sin destino): Píldora limpia con coords del Rover e invitación a tocar el mapa -->
+      <div id="goto-dock-idle" class="map-hud-dark text-white rounded-2xl px-4 py-2.5 shadow-xl border border-white/15 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-indigo-400 shrink-0"></span>
+          <div class="min-w-0">
+            <p class="text-xs font-bold leading-tight truncate">Toca cualquier punto del mapa 3D para ir con GPS</p>
+            <p id="hud-rover-coords" class="text-[11px] font-mono text-slate-300">X: -- · Y: --</p>
+          </div>
         </div>
-        <div class="flex items-baseline gap-2">
-          <span id="val-bateria" class="text-4xl font-extrabold text-slate-900">--</span>
-          <span class="text-lg font-medium text-slate-500">%</span>
-        </div>
+        <button id="btn-open-manual-gps" type="button" class="text-[11px] font-bold bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-xl transition-colors shrink-0">
+          Escribir X / Y
+        </button>
       </div>
 
-      <!-- Celda 2: Velocidad -->
-      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col justify-between">
-        <div class="flex items-center justify-between text-slate-500 mb-4">
-          <span class="text-sm font-semibold uppercase tracking-wider">Velocidad</span>
-          <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
-          </svg>
+      <!-- Estado 2 (Destino seleccionado o edición manual): Panel de acción GotoGPS -->
+      <div id="goto-dock-action" class="hidden map-hud-panel border border-white/80 rounded-2xl p-3 sm:p-4 shadow-2xl space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="goto-gps-dot" class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
+            <span id="goto-gps-text" class="text-xs font-semibold text-slate-600 truncate">Listo para enviar (GPS: 0)</span>
+          </div>
+          <span id="goto-dist-wrap" class="hidden text-[11px] font-mono font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-full shrink-0">
+            Dist: <strong id="goto-dist-val">--</strong>
+          </span>
         </div>
-        <div class="flex items-baseline gap-2">
-          <span id="val-velocidad" class="text-4xl font-extrabold text-slate-900">--</span>
-          <span class="text-lg font-medium text-slate-500">m/s</span>
-        </div>
-      </div>
 
-      <!-- Celda 3: Distancia / Ultrasonido -->
-      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col justify-between">
-        <div class="flex items-center justify-between text-slate-500 mb-4">
-          <span class="text-sm font-semibold uppercase tracking-wider">Obstáculo (Frontal)</span>
-          <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path>
-          </svg>
-        </div>
-        <div class="flex items-baseline gap-2">
-          <span id="val-distancia" class="text-4xl font-extrabold text-slate-900">--</span>
-          <span class="text-lg font-medium text-slate-500">cm</span>
-        </div>
-      </div>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <div class="grid grid-cols-2 gap-2 flex-1">
+            <div class="relative">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-slate-400 uppercase">X (<span id="label-axis-x">Lat</span>)</span>
+              <input type="number" step="any" id="goto-x" placeholder="0.000000" class="w-full bg-white border border-slate-200 rounded-xl pl-14 pr-2.5 py-2 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-indigo-600">
+            </div>
+            <div class="relative">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[10px] font-extrabold text-slate-400 uppercase">Y (<span id="label-axis-y">Lng</span>)</span>
+              <input type="number" step="any" id="goto-y" placeholder="0.000000" class="w-full bg-white border border-slate-200 rounded-xl pl-14 pr-2.5 py-2 text-xs font-mono font-bold text-slate-800 focus:outline-none focus:border-indigo-600">
+            </div>
+          </div>
 
-      <!-- Celda 4: Temperatura -->
-      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col justify-between">
-        <div class="flex items-center justify-between text-slate-500 mb-4">
-          <span class="text-sm font-semibold uppercase tracking-wider">Temperatura Chasis</span>
-          <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path>
-          </svg>
-        </div>
-        <div class="flex items-baseline gap-2">
-          <span id="val-temp" class="text-4xl font-extrabold text-slate-900">--</span>
-          <span class="text-lg font-medium text-slate-500">°C</span>
-        </div>
-      </div>
-
-      <!-- Celda 5: Señal Wi-Fi (RSSI) -->
-      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col justify-between">
-        <div class="flex items-center justify-between text-slate-500 mb-4">
-          <span class="text-sm font-semibold uppercase tracking-wider">Señal Wi-Fi (RSSI)</span>
-          <svg class="w-5 h-5 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"></path>
-          </svg>
-        </div>
-        <div class="flex items-baseline gap-2">
-          <span id="val-rssi" class="text-4xl font-extrabold text-slate-900">--</span>
-          <span class="text-lg font-medium text-slate-500">dBm</span>
-        </div>
-      </div>
-
-      <!-- Celda 6: Último Comando -->
-      <div class="bg-white border border-slate-200 rounded-xl p-6 shadow-sm flex flex-col justify-between">
-        <div class="flex items-center justify-between text-slate-500 mb-4">
-          <span class="text-sm font-semibold uppercase tracking-wider">Último Estado Motor</span>
-          <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-          </svg>
-        </div>
-        <div class="flex items-baseline gap-2">
-          <span id="val-last-cmd" class="text-2xl font-bold text-indigo-600 uppercase font-mono">STOP</span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btn-cancel-gps" type="button" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors">
+              Cancelar
+            </button>
+            <button id="btn-send-gps" type="button" class="flex-1 sm:flex-none px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-extrabold shadow-sm transition-all flex items-center justify-center gap-1.5">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+              </svg>
+              <span>Ir Aquí (GotoGPS)</span>
+            </button>
+          </div>
         </div>
       </div>
 
     </div>
   </main>
 
-  <!-- VISTA 2: MODO CONTROL FULLSCREEN (Oculta por defecto) -->
-  <section id="view-control" class="hidden fixed inset-0 bg-slate-50 z-50 flex-col justify-between p-4 sm:p-8 no-select">
-    
+  <!-- VISTA 2: MODO CONTROL FULLSCREEN (Range Bar Degradado + Modo Turbo + Aura Dinámica) -->
+  <section id="view-control" class="hidden fixed inset-0 bg-slate-50 z-50 flex-col justify-between p-3 sm:p-6 no-select overflow-hidden">
+
+    <!-- Capa de Aura Dinámica Perimetral -->
+    <div id="control-aura-overlay" class="fixed inset-0 z-0"></div>
+
     <!-- Barra superior del mando -->
-    <div class="flex items-center justify-between w-full max-w-6xl mx-auto">
-      <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2 bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm">
+    <div class="relative z-10 flex items-center justify-between w-full max-w-6xl mx-auto gap-2">
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <div class="flex items-center gap-2 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm">
           <span id="ctrl-status-dot" class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
           <span id="ctrl-status-text" class="text-xs font-bold text-slate-700 uppercase">OFFLINE</span>
         </div>
-        <div class="bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm hidden sm:block">
-          <span class="text-xs text-slate-500 font-semibold uppercase mr-2">CMD Activo:</span>
-          <span id="ctrl-active-cmd" class="text-xs font-mono font-bold text-indigo-600">{"goto": "stop"}</span>
+
+        <div id="ctrl-pill-obstaculo" class="flex items-center gap-1.5 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm text-xs font-bold text-slate-600">
+          <span id="ctrl-dot-obstaculo" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span>OBS: <strong id="ctrl-val-obstaculo">0</strong></span>
+        </div>
+
+        <div id="ctrl-pill-linea" class="hidden sm:flex items-center gap-1.5 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm text-xs font-bold text-slate-600">
+          <span id="ctrl-dot-linea" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span>LÍNEA: <strong id="ctrl-val-linea">0</strong></span>
+        </div>
+
+        <div class="bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm hidden lg:block max-w-md truncate">
+          <span class="text-xs text-slate-400 font-semibold uppercase mr-1.5">TX:</span>
+          <span id="ctrl-active-cmd" class="text-xs font-mono font-bold text-indigo-600">{"velocidad":128,"goto":"stop","is_gotoGPS":0}</span>
         </div>
       </div>
 
-      <button id="btn-exit-control" class="bg-white hover:bg-slate-100 active:scale-95 text-slate-900 border border-slate-200 font-semibold text-sm px-5 py-2.5 rounded-xl shadow-sm transition-all flex items-center gap-2">
+      <button id="btn-exit-control" class="bg-white hover:bg-slate-100 active:scale-95 text-slate-900 border border-slate-200 font-semibold text-sm px-4 py-2 rounded-xl shadow-sm transition-all flex items-center gap-2 shrink-0">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
         </svg>
-        <span>Salir</span>
+        <span>Volver al Mapa</span>
       </button>
     </div>
 
-    <!-- Zona Central de Controles Ergonómicos (Dividido para ambos pulgares) -->
-    <div class="flex-1 flex items-center justify-between w-full max-w-6xl mx-auto my-4 gap-4">
-      
-      <!-- Pulgar Izquierdo: Dirección (Izquierda / Derecha) -->
-      <div class="flex items-center gap-4 sm:gap-6">
-        <button data-cmd="a" class="ctrl-btn w-24 h-24 sm:w-32 sm:h-32 bg-white border-2 border-slate-200 rounded-xl shadow-sm flex flex-col items-center justify-center gap-2 active:scale-95 active:bg-indigo-600 active:border-indigo-600 active:text-white transition-all text-slate-800">
-          <svg class="w-10 h-10 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <!-- Zona Central Ergonómica + Consola de Potencia con Aura Dinámica -->
+    <div class="relative z-10 flex-1 flex flex-col md:flex-row items-center justify-between w-full max-w-6xl mx-auto my-2 sm:my-4 gap-4 sm:gap-6">
+
+      <!-- Pulgar Izquierdo: Dirección (A / D) -->
+      <div class="flex items-center gap-3 sm:gap-5 order-2 md:order-1">
+        <button data-cmd="A" class="ctrl-btn ctrl-btn-aura w-24 h-24 sm:w-32 sm:h-32 bg-white border-2 border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-all text-slate-800">
+          <svg class="w-9 h-9 sm:w-10 sm:h-10 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"></path>
           </svg>
-          <span class="text-xs font-bold uppercase tracking-wider pointer-events-none">Izquierda (A)</span>
+          <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider pointer-events-none">Izq (A)</span>
         </button>
 
-        <button data-cmd="d" class="ctrl-btn w-24 h-24 sm:w-32 sm:h-32 bg-white border-2 border-slate-200 rounded-xl shadow-sm flex flex-col items-center justify-center gap-2 active:scale-95 active:bg-indigo-600 active:border-indigo-600 active:text-white transition-all text-slate-800">
-          <svg class="w-10 h-10 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <button data-cmd="D" class="ctrl-btn ctrl-btn-aura w-24 h-24 sm:w-32 sm:h-32 bg-white border-2 border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-1.5 active:scale-95 transition-all text-slate-800">
+          <svg class="w-9 h-9 sm:w-10 sm:h-10 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"></path>
           </svg>
-          <span class="text-xs font-bold uppercase tracking-wider pointer-events-none">Derecha (D)</span>
+          <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider pointer-events-none">Der (D)</span>
         </button>
       </div>
 
-      <!-- Pulgar Derecho: Tracción (Adelante / Atrás) -->
-      <div class="flex flex-col gap-4 sm:gap-6">
-        <button data-cmd="w" class="ctrl-btn w-28 h-24 sm:w-36 sm:h-28 bg-white border-2 border-slate-200 rounded-xl shadow-sm flex flex-col items-center justify-center gap-1 active:scale-95 active:bg-emerald-600 active:border-emerald-600 active:text-white transition-all text-slate-800">
-          <svg class="w-10 h-10 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <!-- Centro: Consola Interactiva de Potencia -->
+      <div id="power-console" class="w-full max-w-md bg-white/95 border-2 rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 order-1 md:order-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div id="power-icon-wrap" class="w-10 h-10 rounded-xl flex items-center justify-center text-white shadow-sm transition-all duration-300" style="background: var(--aura-primary);">
+              <svg id="power-icon-svg" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+              </svg>
+            </div>
+            <div>
+              <span class="text-[10px] font-bold uppercase tracking-widest text-slate-400 block">Potencia Motor</span>
+              <span id="power-tier-label" class="text-sm sm:text-base font-black uppercase tracking-wide" style="color: var(--aura-primary);">NORMAL</span>
+            </div>
+          </div>
+
+          <div class="text-right">
+            <div class="flex items-baseline justify-end gap-1">
+              <span id="power-value-num" class="text-3xl font-black font-mono tabular-nums text-slate-900">128</span>
+              <span class="text-xs font-bold text-slate-400">/255</span>
+            </div>
+            <span id="power-value-pct" class="text-[11px] font-bold text-slate-500">50% PWM</span>
+          </div>
+        </div>
+
+        <div class="py-1">
+          <input type="range" id="power-slider" min="0" max="255" step="1" value="128" aria-label="Potencia del carrito (0 a 255)" />
+          <div class="flex items-center justify-between mt-2.5 px-0.5">
+            <button type="button" data-preset="0" class="power-preset-btn text-[10px] font-bold uppercase px-2 py-0.5 rounded-md text-slate-500 hover:bg-slate-100 transition-colors">0</button>
+            <button type="button" data-preset="64" class="power-preset-btn text-[10px] font-bold uppercase px-2 py-0.5 rounded-md text-sky-600 hover:bg-sky-50 transition-colors">ECO</button>
+            <button type="button" data-preset="128" class="power-preset-btn text-[10px] font-bold uppercase px-2 py-0.5 rounded-md text-emerald-600 hover:bg-emerald-50 transition-colors">NORMAL</button>
+            <button type="button" data-preset="195" class="power-preset-btn text-[10px] font-bold uppercase px-2 py-0.5 rounded-md text-amber-600 hover:bg-amber-50 transition-colors">SPORT</button>
+            <button type="button" data-preset="255" class="power-preset-btn text-[10px] font-bold uppercase px-2 py-0.5 rounded-md text-rose-600 hover:bg-rose-50 transition-colors">MAX</button>
+          </div>
+        </div>
+
+        <button id="btn-turbo" type="button" class="w-full py-2.5 px-4 rounded-xl font-black text-xs sm:text-sm uppercase tracking-wider border-2 border-slate-200 bg-slate-50 text-slate-700 hover:border-rose-400 hover:text-rose-600 active:scale-95 transition-all flex items-center justify-center gap-2">
+          <svg id="btn-turbo-icon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"></path>
+          </svg>
+          <span id="btn-turbo-text">Activar Modo Turbo (255)</span>
+        </button>
+      </div>
+
+      <!-- Pulgar Derecho: Tracción (W / S) -->
+      <div class="flex flex-row md:flex-col gap-3 sm:gap-5 order-3">
+        <button data-cmd="W" class="ctrl-btn ctrl-btn-aura w-28 h-24 sm:w-36 sm:h-28 bg-white border-2 border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-1 active:scale-95 transition-all text-slate-800">
+          <svg class="w-9 h-9 sm:w-10 sm:h-10 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 15l7-7 7 7"></path>
           </svg>
-          <span class="text-xs font-bold uppercase tracking-wider pointer-events-none">Adelante (W)</span>
+          <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider pointer-events-none">Adelante (W)</span>
         </button>
 
-        <button data-cmd="s" class="ctrl-btn w-28 h-24 sm:w-36 sm:h-28 bg-white border-2 border-slate-200 rounded-xl shadow-sm flex flex-col items-center justify-center gap-1 active:scale-95 active:bg-indigo-600 active:border-indigo-600 active:text-white transition-all text-slate-800">
-          <svg class="w-10 h-10 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <button data-cmd="S" class="ctrl-btn ctrl-btn-aura w-28 h-24 sm:w-36 sm:h-28 bg-white border-2 border-slate-200 rounded-2xl flex flex-col items-center justify-center gap-1 active:scale-95 transition-all text-slate-800">
+          <svg class="w-9 h-9 sm:w-10 sm:h-10 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 9l-7 7-7-7"></path>
           </svg>
-          <span class="text-xs font-bold uppercase tracking-wider pointer-events-none">Reversa (S)</span>
+          <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider pointer-events-none">Reversa (S)</span>
         </button>
       </div>
-
     </div>
 
-    <!-- Pie del mando -->
-    <div class="text-center w-full">
-      <p class="text-xs font-medium text-slate-400">En PC usa las teclas <strong class="text-slate-600">W, A, S, D</strong>. Suelta para detener el vehículo.</p>
+    <div class="relative z-10 text-center w-full">
+      <p class="text-[11px] sm:text-xs font-medium text-slate-500">
+        PC: <strong class="text-slate-700">W, A, S, D</strong> conducir · <strong class="text-slate-700">↑ / ↓</strong> potencia · <strong class="text-slate-700">T</strong> Turbo · <strong class="text-slate-700">Espacio</strong> Stop.
+      </p>
     </div>
   </section>
 
-  <!-- MODAL DE CONFIGURACIÓN MQTT (Sólido, sin blur) -->
-  <div id="modal-config" class="hidden fixed inset-0 bg-slate-900/50 z-50 items-center justify-center p-4">
-    <div class="bg-white border border-slate-200 rounded-xl max-w-md w-full p-6 shadow-md">
-      <div class="flex items-center justify-between mb-6">
-        <h3 class="text-lg font-bold text-slate-900">Configuración Broker MQTT</h3>
-        <button id="btn-close-modal" class="text-slate-400 hover:text-slate-600">
+  <!-- MODAL DE CONFIGURACIÓN (MQTT + MapTiler 3D + TinyGPS++) -->
+  <div id="modal-config" class="hidden fixed inset-0 bg-slate-900/50 z-50 items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white border border-slate-200 rounded-2xl max-w-lg w-full p-6 shadow-xl my-auto">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">Configuración del Sistema</h3>
+          <p class="text-xs text-slate-500">Broker MQTT, MapTiler 3D y coordenadas TinyGPS++</p>
+        </div>
+        <button id="btn-close-modal" class="text-slate-400 hover:text-slate-600 p-1">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
@@ -241,37 +384,78 @@
       </div>
 
       <form id="form-config" class="space-y-4">
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Protocolo</label>
-          <select id="cfg-protocol" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-600">
-            <option value="ws">ws:// (WebSockets Inseguro)</option>
-            <option value="wss">wss:// (WebSockets Seguro)</option>
-          </select>
-        </div>
-        <div class="grid grid-cols-3 gap-3">
-          <div class="col-span-2">
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Host / IP</label>
-            <input type="text" id="cfg-host" required placeholder="192.168.1.100" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-600">
+        <div class="space-y-3 pb-4 border-b border-slate-200">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Broker MQTT</h4>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Protocolo</label>
+              <select id="cfg-protocol" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-600">
+                <option value="ws">ws://</option>
+                <option value="wss">wss://</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Host / IP</label>
+              <input type="text" id="cfg-host" required placeholder="broker.emqx.io" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-600">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Puerto</label>
+              <input type="number" id="cfg-port" required placeholder="8083" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-600">
+            </div>
           </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Path</label>
+              <input type="text" id="cfg-path" placeholder="/mqtt" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-600">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tópico Estado</label>
+              <input type="text" id="cfg-topic-state" placeholder="/carrito/estado" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono text-slate-900 focus:outline-none focus:border-indigo-600">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Tópico Datos</label>
+              <input type="text" id="cfg-topic-data" placeholder="/carrito/datos/" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono text-slate-900 focus:outline-none focus:border-indigo-600">
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <h4 class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Mapa 3D (MapTiler & TinyGPS++)</h4>
           <div>
-            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Puerto</label>
-            <input type="number" id="cfg-port" required placeholder="9001" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-600">
+            <div class="flex items-center justify-between mb-1">
+              <label class="block text-xs font-bold text-slate-700 uppercase">MapTiler API Key</label>
+              <a href="https://cloud.maptiler.com/account/keys/" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-indigo-600 hover:underline">Obtener key gratis ↗</a>
+            </div>
+            <input type="text" id="cfg-maptiler-key" placeholder="Pega tu API Key de MapTiler (opcional)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-mono text-slate-900 focus:outline-none focus:border-indigo-600">
+            <p class="text-[11px] text-slate-400 mt-1">Con API Key activa Terreno 3D (DEM) + Satélite MapTiler. Sin key usa OpenFreeMap 3D.</p>
           </div>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Path (Opcional)</label>
-          <input type="text" id="cfg-path" placeholder="/mqtt" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-600">
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase mb-1">Mapeo Coordenadas TinyGPS++ (X / Y)</label>
+            <select id="cfg-coord-order" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-900 focus:outline-none focus:border-indigo-600">
+              <option value="lat-lng">X = Latitud, Y = Longitud (TinyGPS++ lat, lng)</option>
+              <option value="lng-lat">X = Longitud, Y = Latitud (Estándar GIS lng, lat)</option>
+            </select>
+          </div>
         </div>
 
         <div class="pt-4 flex justify-end gap-2">
           <button type="button" id="btn-cancel-modal" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">Guardar y Conectar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm">Guardar y Aplicar</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Script Principal Externo -->
-  <script src="app.js" defer></script>
+  <!-- Módulos JS en orden (compatibles con http/https y file:// sin errores CORS) -->
+  <script defer src="js/config.js"></script>
+  <script defer src="js/telemetry.js"></script>
+  <script defer src="js/mqtt.js"></script>
+  <script defer src="js/power.js"></script>
+  <script defer src="js/controls.js"></script>
+  <script defer src="js/gotoGps.js"></script>
+  <script defer src="js/map3d.js"></script>
+  <script defer src="js/main.js"></script>
 </body>
 </html>
