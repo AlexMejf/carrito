@@ -1,12 +1,12 @@
 // Actualización de los HUD flotantes de telemetría (Mapa 3D y Modo Control)
 (() => {
-  const { state, clamp, toBinaryFlag, xyToLngLat } = window.RoverApp.config;
+  const { state, toBinaryFlag, xyToLngLat } = window.RoverApp.config;
   const el = {};
 
   function initTelemetryUI() {
     const ids = [
       'status-dot', 'status-text', 'ctrl-status-dot', 'ctrl-status-text',
-      'hud-temp', 'hud-hum', 'hud-pres', 'hud-velocidad',
+      'hud-temp', 'hud-hum', 'hud-pres',
       'hud-datetime', 'hud-modo', 'hud-rover-coords',
       'hud-pill-obstaculo', 'hud-dot-obstaculo', 'hud-val-obstaculo',
       'hud-pill-linea', 'hud-dot-linea', 'hud-val-linea',
@@ -134,11 +134,6 @@
     }
     if (data.datetime !== undefined && data.datetime !== null) {
       el['hud-datetime'].textContent = String(data.datetime);
-    }
-
-    if (data.velocidad !== undefined) {
-      const v = clamp(Number(data.velocidad) || 0, 0, 255);
-      el['hud-velocidad'].textContent = `${Math.round(v)}`;
     }
 
     if (data.modo !== undefined) updateModeUI(data.modo);

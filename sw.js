@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rover-pwa-v9';
+const CACHE_NAME = 'rover-pwa-v10';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
