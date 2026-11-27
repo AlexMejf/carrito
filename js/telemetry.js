@@ -8,10 +8,8 @@
       'status-dot', 'status-text', 'ctrl-status-dot', 'ctrl-status-text',
       'hud-temp', 'hud-hum', 'hud-pres',
       'hud-datetime', 'hud-modo', 'hud-rover-coords',
-      'hud-pill-obstaculo', 'hud-dot-obstaculo', 'hud-val-obstaculo',
       'hud-pill-linea', 'hud-dot-linea', 'hud-val-linea',
       'hud-tx-preview', 'hud-telemetry-body', 'btn-toggle-hud', 'icon-toggle-hud',
-      'ctrl-pill-obstaculo', 'ctrl-dot-obstaculo', 'ctrl-val-obstaculo',
       'ctrl-pill-linea', 'ctrl-dot-linea', 'ctrl-val-linea', 'ctrl-active-cmd'
     ];
     ids.forEach((id) => { el[id] = document.getElementById(id); });
@@ -62,24 +60,6 @@
     if (el['hud-tx-preview']) el['hud-tx-preview'].textContent = payloadStr;
   }
 
-  function updateObstacleUI(flag) {
-    const detected = flag === 1;
-    el['hud-val-obstaculo'].textContent = detected ? 'ALERTA (1)' : 'OK (0)';
-    el['ctrl-val-obstaculo'].textContent = String(flag);
-
-    if (detected) {
-      el['hud-pill-obstaculo'].className = 'flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-600 text-white animate-pulse shadow-sm';
-      el['hud-dot-obstaculo'].className = 'w-2 h-2 rounded-full bg-white';
-      el['ctrl-pill-obstaculo'].className = 'flex items-center gap-1.5 bg-red-600 border border-red-700 text-white px-3 py-2 rounded-xl shadow-sm text-xs font-bold animate-pulse';
-      el['ctrl-dot-obstaculo'].className = 'w-2 h-2 rounded-full bg-white';
-    } else {
-      el['hud-pill-obstaculo'].className = 'flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
-      el['hud-dot-obstaculo'].className = 'w-2 h-2 rounded-full bg-emerald-500';
-      el['ctrl-pill-obstaculo'].className = 'flex items-center gap-1.5 bg-white border border-slate-200 text-slate-600 px-3 py-2 rounded-xl shadow-sm text-xs font-bold';
-      el['ctrl-dot-obstaculo'].className = 'w-2 h-2 rounded-full bg-emerald-500';
-    }
-  }
-
   function updateLineUI(flag) {
     const onLine = flag === 1;
     el['hud-val-linea'].textContent = onLine ? 'ACTIVA (1)' : 'NO (0)';
@@ -88,12 +68,12 @@
     if (onLine) {
       el['hud-pill-linea'].className = 'flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white shadow-sm';
       el['hud-dot-linea'].className = 'w-2 h-2 rounded-full bg-white';
-      el['ctrl-pill-linea'].className = 'hidden sm:flex items-center gap-1.5 bg-indigo-600 border border-indigo-700 text-white px-3 py-2 rounded-xl shadow-sm text-xs font-bold';
+      el['ctrl-pill-linea'].className = 'flex items-center gap-1.5 bg-indigo-600 border border-indigo-700 text-white px-3 py-2 rounded-xl shadow-sm text-xs font-bold';
       el['ctrl-dot-linea'].className = 'w-2 h-2 rounded-full bg-white';
     } else {
       el['hud-pill-linea'].className = 'flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200';
       el['hud-dot-linea'].className = 'w-2 h-2 rounded-full bg-slate-400';
-      el['ctrl-pill-linea'].className = 'hidden sm:flex items-center gap-1.5 bg-white border border-slate-200 text-slate-600 px-3 py-2 rounded-xl shadow-sm text-xs font-bold';
+      el['ctrl-pill-linea'].className = 'flex items-center gap-1.5 bg-white border border-slate-200 text-slate-600 px-3 py-2 rounded-xl shadow-sm text-xs font-bold';
       el['ctrl-dot-linea'].className = 'w-2 h-2 rounded-full bg-slate-400';
     }
   }
@@ -137,7 +117,6 @@
     }
 
     if (data.modo !== undefined) updateModeUI(data.modo);
-    if (data.obstaculo !== undefined) updateObstacleUI(toBinaryFlag(data.obstaculo));
     if (data.linea !== undefined) updateLineUI(toBinaryFlag(data.linea));
 
     if (data.x !== undefined || data.y !== undefined) {

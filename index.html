@@ -111,15 +111,11 @@
             </div>
           </div>
 
-          <!-- Fila 2: Sensores binarios (Obstáculo & Línea) -->
+          <!-- Fila 2: Sensor de Línea -->
           <div class="flex items-center gap-1.5">
-            <div id="hud-pill-obstaculo" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <span id="hud-dot-obstaculo" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>OBS: <strong id="hud-val-obstaculo">OK (0)</strong></span>
-            </div>
             <div id="hud-pill-linea" class="flex-1 flex items-center justify-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200">
               <span id="hud-dot-linea" class="w-2 h-2 rounded-full bg-slate-400"></span>
-              <span>LÍN: <strong id="hud-val-linea">NO (0)</strong></span>
+              <span>LÍNEA: <strong id="hud-val-linea">NO (0)</strong></span>
             </div>
           </div>
 
@@ -247,12 +243,7 @@
           <span id="ctrl-status-text" class="text-xs font-bold text-slate-700 uppercase">OFFLINE</span>
         </div>
 
-        <div id="ctrl-pill-obstaculo" class="flex items-center gap-1.5 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm text-xs font-bold text-slate-600">
-          <span id="ctrl-dot-obstaculo" class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span>OBS: <strong id="ctrl-val-obstaculo">0</strong></span>
-        </div>
-
-        <div id="ctrl-pill-linea" class="hidden sm:flex items-center gap-1.5 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm text-xs font-bold text-slate-600">
+        <div id="ctrl-pill-linea" class="flex items-center gap-1.5 bg-white px-3 py-2 rounded-xl border border-slate-200 shadow-sm text-xs font-bold text-slate-600">
           <span id="ctrl-dot-linea" class="w-2 h-2 rounded-full bg-slate-400"></span>
           <span>LÍNEA: <strong id="ctrl-val-linea">0</strong></span>
         </div>
