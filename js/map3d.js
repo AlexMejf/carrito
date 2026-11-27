@@ -2,6 +2,7 @@
 (() => {
   const { state, saveConfig } = window.RoverApp.config;
   const { setTargetPoint, updateDistanceBadge, updateAxisLabels } = window.RoverApp.gotoGps;
+  const { fetchWeatherForLocation } = window.RoverApp.weather;
 
   let map = null;
   let roverMarker = null;
@@ -185,6 +186,7 @@
     }
     refreshGuidanceLine();
     updateDistanceBadge();
+    fetchWeatherForLocation(lngLat, { sourceLabel: 'GPS Rover' });
 
     if (isFollowRover) {
       map.easeTo({
@@ -240,6 +242,9 @@
 
       map.on('style.load', setup3DLayers);
       map.on('click', (e) => setTargetPoint([e.lngLat.lng, e.lngLat.lat], true));
+
+      // Clima inicial en el centro del mapa hasta recibir el primer fix GPS del rover
+      fetchWeatherForLocation([-99.1332, 19.4326], { force: true, sourceLabel: 'Zona Mapa' });
     }
 
     el.maptilerBtn.addEventListener('click', () => {
@@ -279,12 +284,16 @@
       if (!navigator.geolocation || !map) return;
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          const coords = [pos.coords.longitude, pos.coords.latitude];
           map.flyTo({
-            center: [pos.coords.longitude, pos.coords.latitude],
+            center: coords,
             zoom: 16.5,
             pitch: is3DEnabled ? 60 : 0,
             duration: 1000
           });
+          if (!state.roverLngLat) {
+            fetchWeatherForLocation(coords, { force: true, sourceLabel: 'Mi Ubicación' });
+          }
         },
         () => {},
         { enableHighAccuracy: true, timeout: 6000 }

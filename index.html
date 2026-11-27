@@ -90,7 +90,12 @@
 
         <!-- Cuerpo de Telemetría en vivo (Sin tarjetas separadas) -->
         <div id="hud-telemetry-body" class="p-3 space-y-2.5">
-          <!-- Fila 1: Ambiente (Temp, Hum, Pres) -->
+          <!-- Estado del clima en la ubicación del Rover -->
+          <div id="hud-weather-cond" class="hidden text-[11px] font-bold text-sky-700 bg-sky-50/90 border border-sky-200/80 rounded-lg px-2.5 py-1 text-center truncate">
+            🌤️ Clima · GPS Rover
+          </div>
+
+          <!-- Fila 1: Ambiente (Temp, Hum, Pres desde Clima GPS) -->
           <div class="grid grid-cols-3 gap-1.5 text-center">
             <div class="bg-slate-50/90 rounded-xl px-2 py-1.5 border border-slate-200/70">
               <span class="block text-[9px] font-bold uppercase text-slate-400">Temp</span>
@@ -455,6 +460,7 @@
   <script defer src="js/power.js"></script>
   <script defer src="js/controls.js"></script>
   <script defer src="js/gotoGps.js"></script>
+  <script defer src="js/weather.js"></script>
   <script defer src="js/map3d.js"></script>
   <script defer src="js/main.js"></script>
 </body>

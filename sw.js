@@ -11,6 +11,7 @@ const ASSETS_TO_CACHE = [
   './js/power.js',
   './js/controls.js',
   './js/gotoGps.js',
+  './js/weather.js',
   './js/map3d.js',
   'https://cdn.tailwindcss.com',
   'https://unpkg.com/mqtt/dist/mqtt.min.js',
@@ -40,7 +41,8 @@ self.addEventListener('fetch', (event) => {
     event.request.method !== 'GET' ||
     url.startsWith('ws') ||
     url.includes('api.maptiler.com') ||
-    url.includes('tiles.openfreemap.org')
+    url.includes('tiles.openfreemap.org') ||
+    url.includes('api.open-meteo.com')
   ) {
     return;
   }
