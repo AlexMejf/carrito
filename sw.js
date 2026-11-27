@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rover-pwa-v6';
+const CACHE_NAME = 'rover-pwa-v7';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -12,11 +12,7 @@ const ASSETS_TO_CACHE = [
   './js/controls.js',
   './js/gotoGps.js',
   './js/weather.js',
-  './js/map3d.js',
-  'https://cdn.tailwindcss.com',
-  'https://unpkg.com/mqtt/dist/mqtt.min.js',
-  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css',
-  'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js'
+  './js/map3d.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -37,25 +33,29 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Solo interceptar GET del mismo origen (evita errores de chrome-extension:// y CORS de CDNs)
 self.addEventListener('fetch', (event) => {
-  const url = event.request.url;
-  if (
-    event.request.method !== 'GET' ||
-    url.startsWith('ws') ||
-    url.includes('api.maptiler.com') ||
-    url.includes('tiles.openfreemap.org') ||
-    url.includes('api.open-meteo.com')
-  ) {
+  if (event.request.method !== 'GET') return;
+
+  let reqUrl;
+  try {
+    reqUrl = new URL(event.request.url);
+  } catch (_) {
     return;
   }
+
+  if (reqUrl.protocol !== 'http:' && reqUrl.protocol !== 'https:') return;
+  if (reqUrl.origin !== self.location.origin) return;
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
       if (cachedResponse) return cachedResponse;
       return fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && networkResponse.type !== 'opaque') {
+        if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
           const responseClone = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+          caches.open(CACHE_NAME).then((cache) => {
+            cache.put(event.request, responseClone).catch(() => {});
+          });
         }
         return networkResponse;
       });

@@ -241,6 +241,11 @@
       map.addControl(new maplibregl.ScaleControl({ maxWidth: 90, unit: 'metric' }), 'bottom-left');
 
       map.on('style.load', setup3DLayers);
+      map.on('styleimagemissing', (e) => {
+        if (e.id && !map.hasImage(e.id)) {
+          map.addImage(e.id, { width: 1, height: 1, data: new Uint8Array([0, 0, 0, 0]) });
+        }
+      });
       map.on('click', (e) => setTargetPoint([e.lngLat.lng, e.lngLat.lat], true));
 
       // Clima inicial en el centro del mapa hasta recibir el primer fix GPS del rover
