@@ -1,67 +1,47 @@
 // Configuración persistente, estado global y utilidades geográficas
 (() => {
-  const STORAGE_KEY = 'rover_mqtt_cfg_v2';
-  const isHttpsPage = window.location.protocol === 'https:';
+  const STORAGE_KEY = 'rover_mqtt_cfg_v3';
 
-  // El ESP32 usa test.mosquitto.org:1883 (TCP). En navegador se usa el mismo broker
-  // vía WebSockets (8081 WSS en HTTPS / 8080 WS en HTTP) compartiendo los mismos tópicos.
+  function getDefaultApiBaseUrl() {
+    const host = window.location.hostname || 'localhost';
+    const proto = window.location.protocol === 'https:' ? 'https:' : 'http:';
+    return `${proto}//${host}:3000/api`;
+  }
+
+  // El Backend se conecta al broker MQTT por TCP (puerto 1883 por defecto)
+  // y expone toda la comunicación al Frontend mediante API REST + SSE.
   const defaultConfig = {
-    protocol: isHttpsPage ? 'wss' : 'ws',
+    apiBaseUrl: getDefaultApiBaseUrl(),
+    protocol: 'mqtt',
     host: 'test.mosquitto.org',
-    port: isHttpsPage ? '8081' : '8080',
+    port: '1883',
     path: '',
     topicState: '/carrito/estado',
     topicData: '/carrito/datos',
-    topicTelemetry: 'carrit/web',
+    topicTelemetry: 'carrito/web',
     maptilerKey: '9Z2Zi8slJcAEJMfgDVoT',
     mapStyle: 'streets-v2',
     coordOrder: 'lat-lng' // 'lat-lng' => x=Lat, y=Lng | 'lng-lat' => x=Lng, y=Lat
   };
 
-  function sanitizeBrokerConfig(cfg) {
-    const out = { ...cfg };
-    const host = (out.host || '').trim().toLowerCase();
-
-    // En páginas HTTPS el navegador bloquea ws:// (Mixed Content)
-    if (isHttpsPage && out.protocol !== 'wss') {
-      out.protocol = 'wss';
-    }
-
-    // Corrección automática de puertos TCP/WS conocidos hacia WSS en HTTPS
-    if (out.protocol === 'wss') {
-      if (host === 'broker.emqx.io' && (out.port === '8083' || out.port === '1883')) {
-        out.port = '8084';
-        if (!out.path) out.path = '/mqtt';
-      } else if (host === 'test.mosquitto.org' && (out.port === '1883' || out.port === '8080')) {
-        out.port = '8081';
-        if (out.path === '/mqtt') out.path = '';
-      }
-    } else if (host === 'test.mosquitto.org' && out.port === '1883') {
-      out.port = '8080';
-      if (out.path === '/mqtt') out.path = '';
-    }
-
-    return out;
-  }
-
   function loadConfig() {
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
       const merged = { ...defaultConfig, ...raw };
+      if (!merged.apiBaseUrl) merged.apiBaseUrl = defaultConfig.apiBaseUrl;
       if (!merged.maptilerKey) merged.maptilerKey = defaultConfig.maptilerKey;
-      if (!merged.topicState || merged.topicState === '/carrito/gateway/state') {
-        merged.topicState = defaultConfig.topicState;
-      }
+      if (!merged.topicState) merged.topicState = defaultConfig.topicState;
       if (!merged.topicData) merged.topicData = defaultConfig.topicData;
       if (!merged.topicTelemetry) merged.topicTelemetry = defaultConfig.topicTelemetry;
-      return sanitizeBrokerConfig(merged);
+      return merged;
     } catch (_) {
-      return sanitizeBrokerConfig(defaultConfig);
+      return { ...defaultConfig };
     }
   }
 
   const state = {
     config: loadConfig(),
+    isApiConnected: false,
     isBrokerConnected: false,
     isCarOnline: false,
     activeKey: null,
@@ -76,7 +56,7 @@
   };
 
   function saveConfig(partial) {
-    state.config = sanitizeBrokerConfig({ ...state.config, ...partial });
+    state.config = { ...state.config, ...partial };
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state.config));
     } catch (_) {}
@@ -92,7 +72,7 @@
     if (typeof val === 'number') return val ? 1 : 0;
     if (typeof val === 'string') {
       const clean = val.trim().toLowerCase();
-      return (clean === '1' || clean === 'true' || clean === 'si' || clean === 'yes') ? 1 : 0;
+      return (clean === '1' || clean === 'true' || clean === 'si' || clean === 'sí' || clean === 'yes') ? 1 : 0;
     }
     return 0;
   }

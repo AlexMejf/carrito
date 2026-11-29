@@ -31,6 +31,12 @@ services:
       DB_USER: ${MYSQL_USER:-carrito_user}
       DB_PASSWORD: ${MYSQL_PASSWORD:-carrito_pass}
       DB_NAME: ${MYSQL_DATABASE:-carrito_db}
+      MQTT_PROTOCOL: ${MQTT_PROTOCOL:-mqtt}
+      MQTT_HOST: ${MQTT_HOST:-test.mosquitto.org}
+      MQTT_PORT: ${MQTT_PORT:-1883}
+      MQTT_TOPIC_STATE: ${MQTT_TOPIC_STATE:-/carrito/estado}
+      MQTT_TOPIC_DATA: ${MQTT_TOPIC_DATA:-/carrito/datos}
+      MQTT_TOPIC_TELEMETRY: ${MQTT_TOPIC_TELEMETRY:-carrito/web}
     volumes:
       - ./backend:/app
       - /app/node_modules
@@ -54,10 +60,11 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root1234}"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${MYSQL_ROOT_PASSWORD:-root1234}"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
+      start_period: 120s
     networks:
       - carrito_net
 

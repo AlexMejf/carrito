@@ -1,12 +1,14 @@
 // Motor de Mapa 3D (MapLibre GL JS + MapTiler + TinyGPS++)
 (() => {
   const { state, saveConfig } = window.RoverApp.config;
+  const { getExternalMapStyleUrl } = window.RoverApp.api;
   const { setTargetPoint, updateDistanceBadge, updateAxisLabels } = window.RoverApp.gotoGps;
   const { fetchWeatherForLocation } = window.RoverApp.weather;
 
   let map = null;
   let roverMarker = null;
   let roverTrail = [];
+  let sdLogTrail = [];
   let is3DEnabled = true;
   let isFollowRover = true;
 
@@ -14,11 +16,8 @@
 
   function getStyleUrl() {
     const key = (state.config.maptilerKey || '').trim();
-    if (key) {
-      const styleId = state.config.mapStyle || 'streets-v2';
-      return `https://api.maptiler.com/maps/${styleId}/style.json?key=${encodeURIComponent(key)}`;
-    }
-    return 'https://tiles.openfreemap.org/styles/liberty';
+    const styleId = key ? (state.config.mapStyle || 'streets-v2') : 'liberty';
+    return getExternalMapStyleUrl(styleId, key);
   }
 
   function buildLineGeoJSON(coords) {
@@ -123,6 +122,22 @@
           'line-color': '#e11d48',
           'line-width': 3,
           'line-dasharray': [2, 2],
+          'line-opacity': 0.92
+        }
+      });
+    }
+
+    // 5. Ruta importada desde archivo LOG de microSD
+    if (!map.getSource('sd-log-trail')) {
+      map.addSource('sd-log-trail', { type: 'geojson', data: buildLineGeoJSON(sdLogTrail) });
+      map.addLayer({
+        id: 'sd-log-trail-line',
+        type: 'line',
+        source: 'sd-log-trail',
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: {
+          'line-color': '#f59e0b',
+          'line-width': 4,
           'line-opacity': 0.92
         }
       });
@@ -301,6 +316,32 @@
     });
   }
 
+  function plotExternalTrail(coordsList = []) {
+    sdLogTrail = Array.isArray(coordsList) ? coordsList : [];
+    if (!map) return;
+
+    if (map.getSource('sd-log-trail')) {
+      map.getSource('sd-log-trail').setData(buildLineGeoJSON(sdLogTrail));
+    }
+
+    if (sdLogTrail.length === 1) {
+      map.flyTo({ center: sdLogTrail[0], zoom: 17, duration: 800 });
+    } else if (sdLogTrail.length > 1) {
+      const bounds = sdLogTrail.reduce(
+        (b, coord) => b.extend(coord),
+        new maplibregl.LngLatBounds(sdLogTrail[0], sdLogTrail[0])
+      );
+      map.fitBounds(bounds, { padding: 80, maxZoom: 18, duration: 900 });
+    }
+  }
+
+  function clearExternalTrail() {
+    sdLogTrail = [];
+    if (map && map.getSource('sd-log-trail')) {
+      map.getSource('sd-log-trail').setData(buildLineGeoJSON([]));
+    }
+  }
+
   window.RoverApp.map3d = {
     init3DMap,
     getMap,
@@ -308,6 +349,8 @@
     updateRoverPosition,
     updateMapProviderUI,
     reloadMapStyle,
-    resizeMap
+    resizeMap,
+    plotExternalTrail,
+    clearExternalTrail
   };
 })();

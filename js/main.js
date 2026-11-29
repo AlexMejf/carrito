@@ -1,8 +1,8 @@
-// Punto de entrada de la aplicación PWA RoverTelemetry 3D (compatible con http/https y file://)
+// Punto de entrada de la aplicación PWA RoverTelemetry 3D (conectado al Backend API)
 (() => {
   const { state, defaultConfig, saveConfig } = window.RoverApp.config;
   const { initTelemetryUI, applyTelemetryData } = window.RoverApp.telemetry;
-  const { configureMQTTHandlers, connectMQTT } = window.RoverApp.mqtt;
+  const { configureMQTTHandlers, connectMQTT, syncBrokerConfigToBackend } = window.RoverApp.mqtt;
   const { initPowerControls } = window.RoverApp.power;
   const { initDriveControls } = window.RoverApp.controls;
   const { initGotoGPS, setGotoVisualState } = window.RoverApp.gotoGps;
@@ -13,10 +13,13 @@
     updateRoverPosition,
     updateMapProviderUI,
     reloadMapStyle,
-    resizeMap
+    resizeMap,
+    plotExternalTrail
   } = window.RoverApp.map3d;
+  const { initChartsModal } = window.RoverApp.charts;
+  const { initLogViewerModal } = window.RoverApp.logViewer;
 
-  // Registro del Service Worker solo bajo http/https (evita errores en file://)
+  // Registro del Service Worker solo bajo http/https
   const isHttp = window.location.protocol === 'http:' || window.location.protocol === 'https:';
   if (isHttp && 'serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -25,7 +28,7 @@
     });
   }
 
-  // Modal de configuración (MQTT + MapTiler + TinyGPS++)
+  // Modal de configuración (API Backend + MQTT en Backend + MapTiler + TinyGPS++)
   function initConfigModal() {
     const modal = document.getElementById('modal-config');
     const form = document.getElementById('form-config');
@@ -34,6 +37,7 @@
     const btnCancel = document.getElementById('btn-cancel-modal');
 
     const fields = {
+      apiBaseUrl: document.getElementById('cfg-api-url'),
       protocol: document.getElementById('cfg-protocol'),
       host: document.getElementById('cfg-host'),
       port: document.getElementById('cfg-port'),
@@ -46,6 +50,7 @@
     };
 
     function openModal() {
+      fields.apiBaseUrl.value = state.config.apiBaseUrl || defaultConfig.apiBaseUrl;
       fields.protocol.value = state.config.protocol;
       fields.host.value = state.config.host;
       fields.port.value = state.config.port;
@@ -68,11 +73,12 @@
     btnClose.addEventListener('click', closeModal);
     btnCancel.addEventListener('click', closeModal);
 
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const prevKey = state.config.maptilerKey;
 
-      saveConfig({
+      const updated = saveConfig({
+        apiBaseUrl: fields.apiBaseUrl.value.trim() || defaultConfig.apiBaseUrl,
         protocol: fields.protocol.value,
         host: fields.host.value.trim(),
         port: fields.port.value.trim(),
@@ -85,6 +91,17 @@
       });
 
       closeModal();
+
+      // Enviar la configuración MQTT al Backend y reconectar stream SSE
+      await syncBrokerConfigToBackend({
+        protocol: updated.protocol,
+        host: updated.host,
+        port: updated.port,
+        path: updated.path,
+        topicState: updated.topicState,
+        topicData: updated.topicData,
+        topicTelemetry: updated.topicTelemetry
+      });
       connectMQTT();
 
       if (prevKey !== state.config.maptilerKey) {
@@ -105,6 +122,8 @@
   init3DMap({ onOpenConfig: openModal });
   initPowerControls();
   initDriveControls({ onExitControl: resizeMap });
+  initChartsModal();
+  initLogViewerModal({ onPlotRoute: plotExternalTrail });
 
   configureMQTTHandlers({
     onTelemetry: (data) => applyTelemetryData(data, {

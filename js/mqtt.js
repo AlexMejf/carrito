@@ -1,9 +1,10 @@
-// Cliente MQTT: conexión, recepción de telemetría y publicación de comandos
+// Puente en tiempo real con el Backend (SSE para telemetría/estado y REST para comandos MQTT)
 (() => {
   const { state, clamp } = window.RoverApp.config;
   const { updateConnectionUI, updateLastTxPreview } = window.RoverApp.telemetry;
+  const { openRoverStream, sendRoverCommand, updateRoverConfig } = window.RoverApp.api;
 
-  let mqttClient = null;
+  let eventSource = null;
   let telemetryCallback = null;
   let gotoVisualResetCallback = null;
 
@@ -13,74 +14,54 @@
   }
 
   function connectMQTT() {
-    if (typeof mqtt === 'undefined') {
-      updateConnectionUI('Sin MQTT.js');
-      return;
+    if (eventSource) {
+      eventSource.close();
+      eventSource = null;
     }
 
-    if (mqttClient) {
-      mqttClient.end(true);
-    }
+    updateConnectionUI('Conectando API...');
 
-    const { protocol, host, port, path, topicState, topicTelemetry } = state.config;
-    const safeProtocol = (window.location.protocol === 'https:' && protocol !== 'wss') ? 'wss' : protocol;
-    const url = `${safeProtocol}://${host}:${port}${path || ''}`;
-    const options = {
-      clientId: 'pwa_rover_' + Math.random().toString(16).substring(2, 10),
-      clean: true,
-      connectTimeout: 4000,
-      reconnectPeriod: 2000
-    };
-
-    updateConnectionUI('Conectando...');
-    try {
-      mqttClient = mqtt.connect(url, options);
-    } catch (err) {
-      console.error('Error iniciando conexión MQTT:', err);
-      state.isBrokerConnected = false;
-      state.isCarOnline = false;
-      updateConnectionUI('Error WSS/MQTT');
-      return;
-    }
-
-    mqttClient.on('connect', () => {
-      state.isBrokerConnected = true;
-      updateConnectionUI();
-      const topicsToSub = [...new Set([topicState, topicTelemetry].filter(Boolean))];
-      mqttClient.subscribe(topicsToSub, (err) => {
-        if (err) console.error('Error en suscripción MQTT:', err);
-      });
-    });
-
-    mqttClient.on('message', (topic, message) => {
-      const payload = message.toString().trim();
-
-      if (topic === state.config.topicState) {
-        state.isCarOnline = payload.toLowerCase() === 'online';
+    eventSource = openRoverStream({
+      onStatus: (roverStatus) => {
+        state.isApiConnected = true;
+        state.isBrokerConnected = Boolean(roverStatus.isBrokerConnected);
+        state.isCarOnline = Boolean(roverStatus.isCarOnline);
         updateConnectionUI();
-        return;
-      }
 
-      if (topic === state.config.topicTelemetry) {
-        try {
-          const data = JSON.parse(payload);
-          if (telemetryCallback) telemetryCallback(data);
-        } catch (_) {
-          // Ignorar mensajes que no son JSON válido
+        if (roverStatus.lastTelemetry && telemetryCallback) {
+          telemetryCallback(roverStatus.lastTelemetry);
         }
+        if (roverStatus.lastTxPayload) {
+          updateLastTxPreview(roverStatus.lastTxPayload);
+        }
+      },
+      onTelemetry: (eventPayload) => {
+        state.isApiConnected = true;
+        const data = eventPayload && eventPayload.data ? eventPayload.data : eventPayload;
+        if (data && telemetryCallback) {
+          telemetryCallback(data);
+        }
+      },
+      onCommand: (cmdEvent) => {
+        if (cmdEvent && cmdEvent.payloadStr) {
+          updateLastTxPreview(cmdEvent.payloadStr);
+        }
+      },
+      onError: () => {
+        state.isApiConnected = false;
+        state.isBrokerConnected = false;
+        state.isCarOnline = false;
+        updateConnectionUI('Sin API Backend');
       }
     });
+  }
 
-    mqttClient.on('close', () => {
-      state.isBrokerConnected = false;
-      state.isCarOnline = false;
-      updateConnectionUI();
-    });
-
-    mqttClient.on('error', () => {
-      state.isBrokerConnected = false;
-      updateConnectionUI();
-    });
+  async function syncBrokerConfigToBackend(partialConfig) {
+    try {
+      await updateRoverConfig(partialConfig);
+    } catch (err) {
+      console.warn('No se pudo actualizar configuración MQTT en el Backend:', err.message);
+    }
   }
 
   function sendControlPayload({ goto = 'stop', isGotoGPS = 0, x = undefined, y = undefined } = {}) {
@@ -98,9 +79,9 @@
     const payloadStr = JSON.stringify(payloadObj);
     updateLastTxPreview(payloadStr);
 
-    if (mqttClient && state.isBrokerConnected) {
-      mqttClient.publish(state.config.topicData, payloadStr, { qos: 0 });
-    }
+    sendRoverCommand(payloadObj).catch((err) => {
+      console.warn('Error enviando comando al Backend:', err.message);
+    });
   }
 
   function sendManualDirection(direction) {
@@ -113,6 +94,7 @@
   window.RoverApp.mqtt = {
     configureMQTTHandlers,
     connectMQTT,
+    syncBrokerConfigToBackend,
     sendControlPayload,
     sendManualDirection
   };

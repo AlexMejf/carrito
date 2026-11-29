@@ -1,18 +1,21 @@
-const CACHE_NAME = 'rover-pwa-v11';
+const CACHE_NAME = 'rover-pwa-v12';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
   './manifest.json',
   './styles/main.css',
-  './js/main.js',
   './js/config.js',
-  './js/mqtt.js',
+  './js/api.js',
   './js/telemetry.js',
+  './js/mqtt.js',
   './js/power.js',
   './js/controls.js',
   './js/gotoGps.js',
   './js/weather.js',
-  './js/map3d.js'
+  './js/map3d.js',
+  './js/charts.js',
+  './js/logViewer.js',
+  './js/main.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -33,7 +36,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Solo interceptar GET del mismo origen (evita errores de chrome-extension:// y CORS de CDNs)
+// Solo interceptar GET de activos estáticos del mismo origen (nunca interceptar /api/)
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
@@ -46,6 +49,7 @@ self.addEventListener('fetch', (event) => {
 
   if (reqUrl.protocol !== 'http:' && reqUrl.protocol !== 'https:') return;
   if (reqUrl.origin !== self.location.origin) return;
+  if (reqUrl.pathname.startsWith('/api')) return;
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {

@@ -1,6 +1,7 @@
-// Módulo de Clima en tiempo real (Open-Meteo, sin API Key) para la ubicación del Rover
+// Módulo de Clima en tiempo real consultado a través del Proxy del Backend (/api/external/weather)
 (() => {
   const { state, haversineMeters } = window.RoverApp.config;
+  const { getExternalWeather } = window.RoverApp.api;
 
   const MIN_REFRESH_MS = 5 * 60 * 1000; // 5 minutos
   const MIN_MOVE_METERS = 500;          // 500 metros
@@ -63,18 +64,17 @@
 
     isFetching = true;
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(5)}&longitude=${lng.toFixed(5)}&current=temperature_2m,relative_humidity_2m,surface_pressure,weather_code`;
-      const res = await fetch(url);
-      if (!res.ok) return;
-      const json = await res.json();
-      if (json && json.current) {
+      // Ahora la petición va a nuestra API Backend, que actúa como intermediario con Open-Meteo
+      const res = await getExternalWeather(lat.toFixed(5), lng.toFixed(5));
+      const weatherData = res && res.data ? res.data : res;
+      if (weatherData && weatherData.current) {
         lastFetchLngLat = [lng, lat];
         lastFetchTs = Date.now();
         lastSourceLabel = sourceLabel;
-        renderWeather(json.current, sourceLabel);
+        renderWeather(weatherData.current, sourceLabel);
       }
     } catch (err) {
-      console.warn('No se pudo obtener clima Open-Meteo:', err);
+      console.warn('No se pudo obtener clima vía API Backend:', err.message);
     } finally {
       isFetching = false;
     }
