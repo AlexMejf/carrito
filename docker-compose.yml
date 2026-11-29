@@ -15,7 +15,7 @@ services:
       - backend
     networks:
       - carrito_net
-
+#LOL
   backend:
     build:
       context: ./backend

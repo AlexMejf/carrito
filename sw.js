@@ -36,7 +36,7 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Solo interceptar GET de activos estáticos del mismo origen (nunca interceptar /api/)
+// Solo interceptar GET de activos estáticos del mismo origen (nunca interceptar /api/) ASD
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 

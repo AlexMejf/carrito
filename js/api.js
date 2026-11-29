@@ -1,4 +1,4 @@
-// Cliente centralizado hacia la API Backend (todas las comunicaciones pasan por el Backend)
+// Cliente centralizado hacia la API Backend (todas las comunicaciones pasan por el Backend)HJ
 (() => {
   const { state } = window.RoverApp.config;
 

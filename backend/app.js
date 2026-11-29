@@ -15,7 +15,7 @@ app.use(cors());
 app.use(express.json({ limit: '15mb' }));
 app.use(requestLogger);
 
-// Ruta raíz informativa
+// Ruta raíz informativa asd
 app.get('/', (_req, res) => {
   res.json({
     ok: true,
