@@ -138,7 +138,9 @@ class MqttService extends EventEmitter {
 
         if (!parsed || typeof parsed !== 'object') return;
 
-        this.state.lastTelemetry = parsed;
+        const coordinates = telemetryModel.normalizeGpsCoordinates(parsed.x, parsed.y);
+        const telemetry = { ...parsed, ...coordinates };
+        this.state.lastTelemetry = telemetry;
         this.state.totalReceivedSession += 1;
 
         // Guardar cada log en MySQL sin bloquear el flujo en tiempo real
@@ -151,7 +153,7 @@ class MqttService extends EventEmitter {
 
         this.emit('telemetry', {
           topic,
-          data: parsed,
+          data: telemetry,
           savedId: savedRecord ? savedRecord.id : null,
           receivedAt: new Date().toISOString()
         });

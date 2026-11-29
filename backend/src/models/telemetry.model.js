@@ -7,6 +7,30 @@ function toNullableNumber(val) {
   return Number.isFinite(num) ? num : null;
 }
 
+function normalizeGpsCoordinates(xValue, yValue) {
+  const x = toNullableNumber(xValue);
+  const y = toNullableNumber(yValue);
+
+  if (
+    x === null ||
+    y === null ||
+    (Math.abs(x) <= 180 && Math.abs(y) <= 180) ||
+    !Number.isInteger(x) ||
+    !Number.isInteger(y)
+  ) {
+    return { x, y };
+  }
+
+  // GPS firmware sends integer microdegrees; convert them to decimal degrees.
+  const scaledX = x / 1e6;
+  const scaledY = y / 1e6;
+  const validLatitudeLongitude =
+    (Math.abs(scaledX) <= 90 && Math.abs(scaledY) <= 180) ||
+    (Math.abs(scaledY) <= 90 && Math.abs(scaledX) <= 180);
+
+  return validLatitudeLongitude ? { x: scaledX, y: scaledY } : { x, y };
+}
+
 function toNullableBinary(val) {
   if (val === undefined || val === null || val === '') return null;
   if (typeof val === 'boolean') return val ? 1 : 0;
@@ -20,12 +44,13 @@ function toNullableBinary(val) {
 }
 
 function normalizeTelemetryPayload(data = {}, source = 'mqtt') {
+  const coordinates = normalizeGpsCoordinates(data.x, data.y);
   return {
     temp: toNullableNumber(data.temp),
     hum: toNullableNumber(data.hum),
     pres: toNullableNumber(data.pres),
-    x: toNullableNumber(data.x),
-    y: toNullableNumber(data.y),
+    x: coordinates.x,
+    y: coordinates.y,
     linea: toNullableBinary(data.linea),
     modo: data.modo !== undefined && data.modo !== null ? String(data.modo).trim().slice(0, 64) : null,
     device_datetime: data.datetime !== undefined && data.datetime !== null
@@ -200,6 +225,7 @@ async function deleteAllLogs({ source = null } = {}) {
 }
 
 module.exports = {
+  normalizeGpsCoordinates,
   normalizeTelemetryPayload,
   insertLog,
   insertBulkLogs,
